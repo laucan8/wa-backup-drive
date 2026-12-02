@@ -1,0 +1,23 @@
+{
+  "name": "wa-backup-drive",
+  "version": "1.0.0",
+  "description": "Aplikasi web lokal untuk mem-backup hasil Export Chat WhatsApp iPhone ke Google Drive, dengan verifikasi dan panduan hapus aman.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/parser.test.js test/e2e.test.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "google-auth-library": "^9.15.1",
+    "multer": "^2.0.2",
+    "yauzl": "^3.2.0"
+  },
+  "devDependencies": {
+    "yazl": "^3.3.1"
+  }
+}

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WA Backup Drive</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>WA Backup Drive</h1>
+  <span class="sub">Backup ekspor chat WhatsApp iPhone → Google Drive</span>
+  <div id="acct" class="acct"></div>
+</header>
+
+<nav>
+  <button data-tab="dash" class="active">Dashboard</button>
+  <button data-tab="impor">Impor file</button>
+  <button data-tab="iphone">Panduan iPhone</button>
+  <button data-tab="hapus">Hapus aman di iPhone</button>
+  <button data-tab="setel">Pengaturan</button>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="dash" class="tab active">
+    <div id="setupBanner" class="banner warn hidden"></div>
+    <div class="cards">
+      <div class="card"><div class="k">Chat diimpor</div><div class="v" id="tChats">0</div></div>
+      <div class="card"><div class="k">Total ukuran</div><div class="v" id="tTotal">0</div></div>
+      <div class="card"><div class="k">Sudah di Drive</div><div class="v" id="tUp">0</div><div class="bar"><i id="tUpBar"></i></div></div>
+      <div class="card good"><div class="k">Bisa dibebaskan di iPhone*</div><div class="v" id="tFree">0</div></div>
+      <div class="card"><div class="k">Media belum terverifikasi</div><div class="v" id="tPend">0</div></div>
+    </div>
+    <p class="note">*Estimasi = ukuran media (foto, video, audio, dokumen, stiker) dari chat yang sudah <b>terverifikasi</b>. Angka di iPhone bisa sedikit berbeda (cache, thumbnail, media yang tidak ikut diekspor).</p>
+
+    <div class="worker">
+      <div>
+        <b>Status upload:</b> <span id="wMsg">—</span>
+        <div class="small" id="wQueue"></div>
+        <div class="small err" id="wErr"></div>
+        <div class="small" id="wCur"></div>
+      </div>
+      <div class="btns">
+        <label class="mode">Mode:
+          <select id="mode">
+            <option value="normal">Normal (urut chat &amp; bulan)</option>
+            <option value="media-dulu">Media dulu (foto/video terbesar dulu)</option>
+          </select>
+        </label>
+        <button id="btnStart" class="primary">Mulai / Lanjutkan</button>
+        <button id="btnPause">Jeda</button>
+      </div>
+    </div>
+
+    <h2>Chat yang sudah diimpor</h2>
+    <div id="chatList"></div>
+
+    <h2>Daftar chat di iPhone (sudah / belum)</h2>
+    <p class="note">Aplikasi ini tidak bisa membaca isi iPhone. Catat di sini chat yang ingin dibackup — salin nama &amp; ukurannya dari <i>WhatsApp › Settings › Storage and Data › Manage Storage</i>. Dashboard lalu menandai mana yang sudah dan belum.</p>
+    <form id="targetForm" class="row">
+      <input name="name" placeholder="Nama chat persis seperti di WhatsApp" required>
+      <input name="size" placeholder="Ukuran, mis. 2,3 GB" style="max-width:160px">
+      <button class="primary">Tambah</button>
+    </form>
+    <table id="targets"><thead><tr><th>Chat</th><th>Ukuran di iPhone</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="small" id="targetsTotal"></div>
+  </section>
+
+  <!-- IMPOR -->
+  <section id="impor" class="tab">
+    <div id="drop" class="drop">
+      <p><b>Tarik &amp; lepas</b> file <code>.zip</code> hasil Export Chat di sini<br>
+      (boleh banyak sekaligus). Foto/video lepas juga boleh.</p>
+      <p><button id="pick" class="primary">Pilih file…</button></p>
+      <input type="file" id="fileInput" multiple hidden>
+      <label class="small">Nama folder untuk foto/video lepas: <input id="looseName" placeholder="Media Lepas (Camera Roll)"></label>
+    </div>
+    <div id="uploadProg" class="small"></div>
+    <h3>File sangat besar?</h3>
+    <p class="note">Menyalin lewat browser butuh ruang disk 2× ukuran zip sementara. Alternatif: taruh file <code>.zip</code> langsung di folder <code id="inboxPath"></code> lalu klik:</p>
+    <button id="scanInbox">Pindai folder inbox</button> <span id="scanRes" class="small"></span>
+  </section>
+
+  <!-- PANDUAN IPHONE -->
+  <section id="iphone" class="tab doc">
+    <h2>Langkah di iPhone</h2>
+    <div class="banner info">iOS tidak menyediakan jalan bagi aplikasi atau situs lain untuk menarik data WhatsApp. Ekspor dilakukan <b>per chat, manual</b>. Mulailah dari chat terbesar (lihat urutan di Manage Storage).</div>
+    <h3>A. Cari chat paling besar</h3>
+    <ol>
+      <li>WhatsApp › <b>Settings</b> (Setelan) › <b>Storage and Data</b> › <b>Manage Storage</b>.</li>
+      <li>Daftar chat diurutkan dari yang terbesar. Catat nama &amp; ukurannya di tab Dashboard (bagian "Daftar chat di iPhone").</li>
+    </ol>
+    <h3>B. Export Chat (teks + media)</h3>
+    <ol>
+      <li>Buka chat › ketuk <b>nama kontak/grup</b> di atas › gulir ke bawah › <b>Export Chat</b>.</li>
+      <li>Pilih <b>Attach Media</b> / <b>With all media</b> (bukan "Without Media").</li>
+      <li>Di lembar berbagi, pilih <b>Save to Files</b> (Simpan ke File) › <i>On My iPhone</i> atau iCloud Drive. Hindari email — lampirannya terbatas.</li>
+      <li>Pindahkan file <code>.zip</code> ke komputer:
+        <ul>
+          <li><b>Mac:</b> AirDrop dari app Files, atau colok kabel › Finder › iPhone › Files.</li>
+          <li><b>Windows:</b> colok kabel › aplikasi <i>Apple Devices</i>/iTunes › File Sharing, atau unggah ke iCloud Drive lalu unduh di icloud.com, atau kirim lewat Google Drive app (lalu unduh di laptop).</li>
+        </ul></li>
+      <li>Seret <code>.zip</code> ke tab <b>Impor file</b>.</li>
+    </ol>
+    <h3>C. Foto/video yang tidak ikut ekspor</h3>
+    <p>Ekspor dengan media dilaporkan hanya memuat ±10.000 pesan terbaru; media lebih lama ditulis "omitted". Aplikasi ini akan memberi <b>peringatan kuning</b> bila itu terjadi. Untuk media lama:</p>
+    <ol>
+      <li>Buka chat › nama kontak › <b>Media, Links, and Docs</b> › <b>Select</b> › pilih foto/video › ikon bagikan › <b>Save</b> (masuk ke Photos/Camera Roll).</li>
+      <li>Salin dari Photos ke komputer (Mac: app Photos/Image Capture; Windows: app Photos › Import from USB device), lalu seret ke tab Impor sebagai media lepas.</li>
+    </ol>
+  </section>
+
+  <!-- HAPUS AMAN -->
+  <section id="hapus" class="tab doc">
+    <h2>Hapus aman di iPhone — hanya setelah TERVERIFIKASI</h2>
+    <div class="banner warn">Hapus hanya chat yang di Dashboard berstatus <b>✓ Terverifikasi</b> dan <b>tanpa peringatan kuning</b>. Penghapusan di WhatsApp tidak bisa dibatalkan.</div>
+    <div id="safeList"></div>
+    <h3>Langkah</h3>
+    <ol>
+      <li>(Disarankan) Buka Google Drive di HP/laptop, cek folder <b>Backup WhatsApp/[nama chat]</b> — buka 2–3 foto/video acak untuk memastikan bisa diputar.</li>
+      <li>WhatsApp › <b>Settings</b> › <b>Storage and Data</b> › <b>Manage Storage</b>.</li>
+      <li>Ketuk chat yang sudah terverifikasi › ketuk <b>Select</b> (Pilih) › <b>Select All</b> atau pilih item terbesar › ikon tong sampah › <b>Delete Items</b>.<br>
+        <span class="small">Ini menghapus media saja; teks chat tetap ada di WhatsApp.</span></li>
+      <li>Alternatif lebih cepat: buka chat › nama kontak › <b>Clear Chat</b> — <u>hanya</u> bila Anda rela teksnya juga hilang dari WhatsApp (teks sudah ada di Drive sebagai <code>_chat_ekspor-….txt</code> dan <code>percakapan-YYYY-MM.txt</code>).</li>
+      <li>Cek juga app <b>Photos</b>: bila "Save to Camera Roll" aktif, foto WhatsApp juga tersalin di sana — itu memakan ruang terpisah. Matikan di Settings › Chats › <b>Save to Camera Roll</b> agar tidak menumpuk lagi.</li>
+      <li>Ruang yang dibebaskan kadang baru terlihat setelah beberapa menit / restart iPhone. Recently Deleted di Photos harus dikosongkan bila Anda menghapus dari Photos.</li>
+    </ol>
+    <h3>Setelah dihapus</h3>
+    <p class="small">Salinan lokal di laptop bisa dibersihkan dengan tombol <b>Bersihkan file lokal</b> pada chat terverifikasi. File di Google Drive tidak tersentuh.</p>
+  </section>
+
+  <!-- PENGATURAN -->
+  <section id="setel" class="tab doc">
+    <h2>1. Kredensial Google (OAuth client)</h2>
+    <p id="credStatus"></p>
+    <p class="small">Buat sekali di Google Cloud Console (lihat README bagian "Membuat kredensial"). Unggah file JSON-nya di sini, atau taruh sebagai <code>credentials.json</code> di folder aplikasi.</p>
+    <input type="file" id="credFile" accept=".json,application/json">
+    <h2>2. Login Google</h2>
+    <p id="authStatus"></p>
+    <p><a class="btn primary" href="/auth/login" id="btnLogin">Login dengan Google</a> <button id="btnLogout">Logout</button></p>
+    <p class="small">Izin yang diminta hanya <code>drive.file</code>: aplikasi hanya bisa melihat/mengubah file yang ia buat sendiri, bukan seluruh Drive Anda.</p>
+    <h2>3. Lain-lain</h2>
+    <label><input type="checkbox" id="autoStart"> Mulai upload otomatis setelah impor &amp; saat aplikasi dibuka</label>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
