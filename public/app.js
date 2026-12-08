@@ -95,6 +95,9 @@ function render() {
     <div class="banner warn">Backup ini baru <b>satu salinan</b> di laptop. Kalau laptop rusak/hilang, data ikut hilang. Sebaiknya hapus dari iPhone setelah ada salinan kedua (Google Drive atau disk eksternal). Bila tetap ingin menghapus sekarang, mulailah dari video terbesar dan pastikan file di folder laptop bisa dibuka.</div>
     <table><tr><th>Chat</th><th>Media di laptop</th><th>Periode</th><th>Peringatan</th></tr>${lonly.map(c => `<tr><td>${esc(c.name)}</td><td>${fmt(c.localFreeable)}</td><td>${period(c)}</td><td class="small">${c.warnings ? '⚠ ada media tidak ikut ekspor' : '—'}</td></tr>`).join('')}</table>` : '';
 
+  const ip = s.iosImport;
+  $('#iosProg').innerHTML = ip.running ? `<b>Membaca backup…</b> ${ip.done}/${ip.total} chat — ${esc(ip.message)}` : ip.message ? (ip.error ? `<span class="err">${esc(ip.message)}</span>` : esc(ip.message)) : '';
+
   const cs = $('#credStatus');
   cs.innerHTML = s.hasCredentials ? '<span class="pill ok">✓ Kredensial tersimpan</span>' : '<span class="pill warn">Belum ada kredensial</span>';
   $('#authStatus').innerHTML = s.authed ? `<span class="pill ok">✓ Sudah login</span> ${a && a.email ? esc(a.email) : ''}` : '<span class="pill warn">Belum login</span>';
@@ -161,6 +164,30 @@ $('#autoStart').onchange = async e => { await api('POST', '/api/settings', { aut
 $('#btnLocal').onclick = async () => { await api('POST', '/api/local/start'); refresh(); };
 $('#autoLocal').onchange = async e => { await api('POST', '/api/settings', { autoLocal: e.target.checked }); };
 $('#localForm').onsubmit = async e => { e.preventDefault(); await api('POST', '/api/settings', { localDir: $('#localDir').value }); alert('Folder tujuan disimpan.'); refresh(); };
+async function findBackups() {
+  $('#backupList').textContent = 'Mencari…';
+  const r = await api('GET', '/api/backups');
+  $('#backupList').innerHTML = r.backups.length ? `<table><tr><th>iPhone</th><th>Backup terakhir</th><th>Enkripsi</th><th></th></tr>${r.backups.map(b => `<tr>
+      <td>${esc(b.deviceName)} <span class="small">${esc(b.productType || '')} iOS ${esc(b.iosVersion || '?')}</span><br><code class="small">${esc(b.dir)}</code></td>
+      <td>${esc(new Date(b.lastBackup).toLocaleString('id-ID'))}</td>
+      <td>${b.encrypted ? '<span class="pill bad">Terenkripsi</span>' : '<span class="pill ok">Tidak</span>'}</td>
+      <td>${b.encrypted ? '<span class="small">Matikan "Encrypt local backup" di Apple Devices lalu backup ulang</span>' : `<button class="primary" data-importbackup="${esc(b.dir)}">Impor semua chat WhatsApp</button>`}</td></tr>`).join('')}</table>`
+    : `Belum ada backup di: ${r.roots.map(x => '<code>' + esc(x) + '</code>').join(', ')}`;
+}
+$('#btnFindBackups').onclick = findBackups;
+$('#btnRedirect').onclick = async () => {
+  const r = await api('POST', '/api/backups/redirect', { target: $('#redirTarget').value });
+  alert(r.already ? `Sudah diarahkan: ${r.link} → ${r.target}` : `Beres. Backup iPhone berikutnya akan tersimpan di ${r.target}`);
+};
+$('#btnBackupRoot').onclick = async () => { await api('POST', '/api/backups/root', { dir: $('#backupRoot').value }); findBackups(); };
+document.addEventListener('click', async e => {
+  const dir = e.target.dataset && e.target.dataset.importbackup;
+  if (!dir) return;
+  if (!confirm('Impor semua chat WhatsApp dari backup ini? Backup iPhone tidak diubah.')) return;
+  e.target.disabled = true;
+  await api('POST', '/api/backups/import', { dir });
+  refresh();
+});
 $('#btnLogout').onclick = async () => { await api('POST', '/auth/logout'); refresh(); };
 $('#targetForm').onsubmit = async e => {
   e.preventDefault();

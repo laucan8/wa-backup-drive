@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/parser.test.js test/e2e.test.js"
+    "test": "node --test test/parser.test.js test/e2e.test.js test/iosbackup.test.js"
   },
   "engines": {
     "node": ">=18.17"

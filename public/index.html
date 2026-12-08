@@ -80,6 +80,17 @@
 
   <!-- IMPOR -->
   <section id="impor" class="tab">
+    <h2>A. Semua chat sekaligus — dari backup iPhone di laptop <span class="pill ok">disarankan</span></h2>
+    <p class="note">Buat backup iPhone lewat app <b>Apple Devices</b> (Windows) / Finder (Mac) dengan <b>enkripsi dimatikan</b>. Aplikasi ini lalu membaca database WhatsApp di dalam backup dan memilah semua chat per bulan — tanpa Export Chat satu per satu. Backup iPhone tidak diubah sama sekali.</p>
+    <div class="row"><button id="btnFindBackups" class="primary">Cari backup iPhone</button>
+      <input id="backupRoot" placeholder="(opsional) folder Backup lain, mis. D:\iPhoneBackup"><button id="btnBackupRoot">Pakai folder ini</button></div>
+    <details class="small"><summary>Ruang C: kurang? Simpan backup iPhone di drive lain (Windows)</summary>
+      <p>Apple Devices selalu menyimpan backup di <code>C:\Users\…\Apple\MobileSync\Backup</code>. Tombol ini membuat "jalan pintas" (junction) sehingga backup sebenarnya tersimpan di folder tujuan. Lakukan <b>sebelum</b> backup pertama.</p>
+      <div class="row"><input id="redirTarget" value="D:\iPhoneBackup"><button id="btnRedirect">Arahkan backup ke folder ini</button></div>
+    </details>
+    <div id="backupList" class="small"></div>
+    <div id="iosProg" class="small"></div>
+    <h2>B. Per chat — file .zip hasil Export Chat</h2>
     <div id="drop" class="drop">
       <p><b>Tarik &amp; lepas</b> file <code>.zip</code> hasil Export Chat di sini<br>
       (boleh banyak sekaligus). Foto/video lepas juga boleh.</p>

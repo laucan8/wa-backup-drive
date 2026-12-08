@@ -15,6 +15,7 @@ const drive = require('./lib/drive');
 const worker = require('./lib/worker');
 const importer = require('./lib/importer');
 const local = require('./lib/local');
+const iosbackup = require('./lib/iosbackup');
 
 const PORT = Number(process.env.PORT || 3000);
 drive.setPort(PORT);
@@ -109,6 +110,7 @@ app.get('/api/state', async (req, res) => {
     settings: store.state.settings,
     worker: { ...worker.status, current: Object.values(worker.status.current) },
     local: { ...local.status, dir: local.targetDir(), defaultDir: local.defaultDir() },
+    iosImport: iosbackup.progress,
     queue: {
       waiting: files.filter(f => f.state === 'menunggu' || f.state === 'mengunggah').length,
       waitingBytes: files.filter(f => f.state === 'menunggu' || f.state === 'mengunggah').reduce((s, f) => s + f.size - (f.uploaded || 0), 0),
@@ -142,6 +144,30 @@ app.post('/api/inbox/scan', async (req, res) => {
     if (store.state.settings.autoStart !== false && drive.isAuthed()) worker.start();
   }
   catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ---------- impor dari backup lokal iPhone (semua chat sekaligus) ----------
+app.get('/api/backups', (req, res) => {
+  try { res.json({ roots: iosbackup.backupRoots(), backups: iosbackup.listBackups() }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/backups/import', async (req, res) => {
+  const dir = String(req.body.dir || '');
+  if (!iosbackup.listBackups().some(b => b.dir === dir)) return res.status(400).json({ error: 'Folder backup tidak dikenali.' });
+  if (iosbackup.progress.running) return res.status(400).json({ error: 'Impor dari backup sedang berjalan.' });
+  res.json({ ok: true });
+  await iosbackup.importFromBackup(dir, { includeStatus: !!req.body.includeStatus });
+  if (store.state.settings.autoLocal) local.enqueuePending();
+  if (store.state.settings.autoStart !== false && drive.isAuthed()) worker.start();
+});
+app.post('/api/backups/redirect', (req, res) => {
+  try { res.json({ ok: true, ...iosbackup.redirectBackupFolder(String(req.body.target || '').trim()) }); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/backups/root', (req, res) => {
+  const d = String(req.body.dir || '').trim();
+  if (d && !fs.existsSync(d)) return res.status(400).json({ error: 'Folder tidak ditemukan.' });
+  store.state.settings.backupRoot = d || null; store.save(); res.json({ ok: true });
 });
 
 app.post('/api/credentials', (req, res) => {

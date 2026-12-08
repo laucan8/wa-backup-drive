@@ -23,6 +23,7 @@ iPhone ──(Export Chat .zip / Save to Camera Roll)──▶ laptop ──▶ 
 
 ## Fitur
 
+- **Semua chat sekaligus dari backup iPhone di laptop** (Apple Devices/iTunes di Windows, Finder di Mac, backup *tidak terenkripsi*): aplikasi membaca `ChatStorage.sqlite` + folder media WhatsApp di dalam backup, lalu memilah **semua chat** per bulan lengkap dengan transkrip — tanpa Export Chat satu per satu. Media dirujuk langsung dari backup (tidak disalin dua kali). Butuh Node.js 22.13+.
 - **Drag & drop** satu atau banyak file `.zip` hasil Export Chat (juga foto/video lepas dari Camera Roll).
 - **Parser `_chat.txt`** format iPhone (Indonesia/Inggris, 24 jam atau AM/PM; format Android juga dikenali). Urutan tanggal (DMY/MDY) dideteksi otomatis.
 - Setiap media dipetakan ke **bulan pengirimannya** (dari baris chat → nama file → tanggal file).
@@ -42,7 +43,7 @@ iPhone ──(Export Chat .zip / Save to Camera Roll)──▶ laptop ──▶ 
 
 ## Batasan yang perlu diketahui (baca dulu)
 
-1. **Tidak ada jalan pintas otomatis dari iPhone.** iOS tidak menyediakan API bagi aplikasi, situs, atau komputer untuk mengambil data WhatsApp. Backup bawaan WhatsApp di iPhone hanya ke iCloud, dan file backup iCloud itu tidak bisa dibaca atau dipindahkan ke Google Drive. Satu-satunya jalur yang sah adalah **Export Chat**, **per chat, manual**, di iPhone. Aplikasi ini mengurus semuanya *setelah* file ekspor ada di laptop.
+1. **Tidak ada jalan langsung dari iPhone ke aplikasi ini.** iOS tidak menyediakan API untuk mengambil data WhatsApp, dan backup iCloud WhatsApp tidak bisa dibaca. Ada dua jalur sah: (a) **backup lokal iPhone ke laptop** (Apple Devices/Finder, tidak terenkripsi) yang lalu dibongkar aplikasi ini — semua chat sekaligus, tapi butuh ruang disk besar dan waktu backup lama; atau (b) **Export Chat per chat** secara manual.
 2. **Ekspor bisa tidak lengkap.** Secara luas dilaporkan bahwa ekspor *dengan media* hanya memuat sekitar 10.000 pesan terbaru, dan ekspor tanpa media sekitar 40.000. Media yang lebih lama muncul sebagai "omitted". WhatsApp tidak memberi peringatan soal ini, tetapi aplikasi ini mendeteksinya. Media lama harus diamankan lewat **Save to Camera Roll** (lihat tab *Panduan iPhone*).
 3. **Ini arsip, bukan backup yang bisa di-restore.** Hasilnya file teks dan media di Drive yang bisa dibuka dan dicari, tetapi **tidak bisa dikembalikan ke dalam WhatsApp** sebagai riwayat chat.
 4. **Estimasi ruang iPhone adalah perkiraan.** Angkanya dihitung dari ukuran media hasil ekspor. Ruang yang benar-benar lega bisa berbeda karena cache WhatsApp, thumbnail, salinan di app Photos (bila *Save to Camera Roll* aktif), dan media yang tidak ikut diekspor.
@@ -106,6 +107,19 @@ Langkah ini dilakukan **sekali saja**, sekitar 10 menit, di <https://console.clo
 ## Cara pakai, langkah demi langkah
 
 **Persiapan (sekali):** instal (lihat di atas) → buat kredensial → login.
+
+### Jalur cepat: semua chat sekaligus lewat backup iPhone (disarankan)
+
+1. Pasang **Apple Devices** (Microsoft Store) di Windows, atau pakai Finder di Mac.
+2. Pastikan ruang disk cukup (≈ ukuran terpakai iPhone di luar foto iCloud). Bila C: sempit: tab **Impor file › A › "Ruang C: kurang?"** → arahkan backup ke `D:\iPhoneBackup` **sebelum** backup pertama.
+3. Colok iPhone, buka kunci, ketuk **Trust**. Di Apple Devices: **Backup all of the data on your iPhone to this computer**, pastikan **Encrypt local backup TIDAK dicentang**, klik **Back Up Now**. Tunggu sampai selesai (bisa berjam-jam untuk ratusan GB).
+4. Tab **Impor file › Cari backup iPhone** → **Impor semua chat WhatsApp**.
+5. Dashboard → **Simpan semua ke laptop** (dan/atau upload ke Drive) → tunggu ✓.
+6. Hapus media di iPhone sesuai tab **Hapus aman**.
+
+> Catatan: backup **terenkripsi** tidak bisa dibaca aplikasi ini. Backup tidak terenkripsi tidak menyertakan data Kesehatan, kata sandi Wi-Fi/Keychain — tidak masalah untuk WhatsApp. Struktur database WhatsApp bisa berubah di versi mendatang; kalau impor gagal, laporkan pesan error-nya.
+
+### Jalur per chat: Export Chat
 
 **1. Petakan chat terbesar di iPhone**
 WhatsApp › **Settings** › **Storage and Data** › **Manage Storage**. Daftar chat di sana sudah terurut dari yang terbesar. Di Dashboard aplikasi, bagian **Daftar chat di iPhone**, catat nama dan ukuran chat yang ingin dibackup (mis. `Keluarga Besar`, `2,3 GB`). Tulis nama chat persis seperti di WhatsApp supaya status *sudah/belum* bisa dicocokkan.
