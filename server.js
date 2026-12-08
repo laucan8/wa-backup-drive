@@ -14,6 +14,7 @@ const store = require('./lib/state');
 const drive = require('./lib/drive');
 const worker = require('./lib/worker');
 const importer = require('./lib/importer');
+const local = require('./lib/local');
 
 const PORT = Number(process.env.PORT || 3000);
 drive.setPort(PORT);
@@ -49,32 +50,36 @@ const parseSize = s => {
 function summarize() {
   const chats = {};
   for (const imp of Object.values(store.state.imports)) {
-    const c = chats[imp.chatName] ||= { name: imp.chatName, imports: [], total: 0, media: 0, uploaded: 0, freeable: 0, pendingMedia: 0, byKind: {}, warnings: 0, verified: true };
+    const c = chats[imp.chatName] ||= { name: imp.chatName, imports: [], total: 0, media: 0, uploaded: 0, freeable: 0, pendingMedia: 0, localBytes: 0, localFreeable: 0, byKind: {}, warnings: 0, verified: true, localVerified: true };
     const total = imp.files.reduce((s, f) => s + f.size, 0);
     const media = imp.files.filter(f => f.kind !== 'teks').reduce((s, f) => s + f.size, 0);
     const uploaded = imp.files.reduce((s, f) => s + (f.state === 'terunggah' ? f.size : Math.min(f.uploaded || 0, f.size)), 0);
     for (const f of imp.files) c.byKind[f.kind] = (c.byKind[f.kind] || 0) + f.size;
     c.total += total; c.media += media; c.uploaded += uploaded; c.warnings += imp.warnings.length;
     if (imp.status === 'terverifikasi') c.freeable += media; else { c.pendingMedia += media; c.verified = false; }
+    const lok = imp.local && imp.local.status === 'terverifikasi';
+    if (lok) { c.localBytes += total; c.localFreeable += media; } else c.localVerified = false;
     c.imports.push({
       id: imp.id, kind: imp.kind, sourceName: imp.sourceName, status: imp.status, progress: imp.progress, createdAt: imp.createdAt,
       count: imp.files.length, total, media, uploaded, stats: imp.stats, warnings: imp.warnings, verify: imp.verify, error: imp.error,
       failed: imp.files.filter(f => f.state === 'gagal').map(f => ({ name: f.name, error: f.error })).slice(0, 20),
       months: [...new Set(imp.files.map(f => f.month).filter(Boolean))].sort(),
       staged: fs.existsSync(path.join(store.dirs.staging, imp.id)),
+      local: imp.local || null,
     });
   }
   const list = Object.values(chats).sort((a, b) => b.media - a.media);
   const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
   const targets = store.state.targets.map(t => {
     const c = chats[Object.keys(chats).find(n => norm(n) === norm(t.name))];
-    return { ...t, bytes: parseSize(t.size), state: !c ? 'belum' : c.verified ? 'terverifikasi' : 'proses' };
+    return { ...t, bytes: parseSize(t.size), state: !c ? 'belum' : c.verified ? 'terverifikasi' : c.localVerified ? 'laptop' : 'proses' };
   });
   const sum = k => list.reduce((s, c) => s + c[k], 0);
   return {
     chats: list, targets,
     totals: {
       chats: list.length, total: sum('total'), uploaded: sum('uploaded'), freeable: sum('freeable'), pendingMedia: sum('pendingMedia'),
+      localBytes: sum('localBytes'), localFreeable: sum('localFreeable'),
       targetsNotStarted: targets.filter(t => t.state === 'belum').reduce((s, t) => s + t.bytes, 0),
     },
   };
@@ -103,6 +108,7 @@ app.get('/api/state', async (req, res) => {
     account: await account(),
     settings: store.state.settings,
     worker: { ...worker.status, current: Object.values(worker.status.current) },
+    local: { ...local.status, dir: local.targetDir(), defaultDir: local.defaultDir() },
     queue: {
       waiting: files.filter(f => f.state === 'menunggu' || f.state === 'mengunggah').length,
       waitingBytes: files.filter(f => f.state === 'menunggu' || f.state === 'mengunggah').reduce((s, f) => s + f.size - (f.uploaded || 0), 0),
@@ -125,6 +131,7 @@ app.post('/api/upload', upload.array('files'), async (req, res) => {
   for (const z of zips) await importer.importZip(z.path, z.name);
   if (loose.length) await importer.importLoose(loose, (req.body.looseName || '').trim() || undefined);
   if (store.state.settings.autoStart !== false && drive.isAuthed()) worker.start();
+  if (store.state.settings.autoLocal) local.enqueuePending();
 });
 
 app.post('/api/inbox/scan', async (req, res) => {
@@ -148,11 +155,24 @@ app.get('/oauth2callback', async (req, res) => {
 app.post('/auth/logout', (req, res) => { worker.pause(); drive.logout(); accountCache = { at: 0, data: null }; res.json({ ok: true }); });
 
 app.post('/api/settings', (req, res) => {
-  const { mode, autoStart } = req.body;
+  const { mode, autoStart, autoLocal, localDir } = req.body;
+  if (typeof autoLocal === 'boolean') store.state.settings.autoLocal = autoLocal;
+  if (typeof localDir === 'string') {
+    const d = localDir.trim();
+    if (d && !path.isAbsolute(d)) return res.status(400).json({ error: 'Folder harus berupa path lengkap, mis. D:\\Backup WhatsApp' });
+    try { if (d) fs.mkdirSync(d, { recursive: true }); } catch (e) { return res.status(400).json({ error: 'Folder tidak bisa dibuat: ' + e.message }); }
+    store.state.settings.localDir = d || null;
+  }
   if (mode && ['normal', 'media-dulu'].includes(mode)) store.state.settings.mode = mode;
   if (typeof autoStart === 'boolean') store.state.settings.autoStart = autoStart;
   store.save();
   res.json({ ok: true, settings: store.state.settings });
+});
+
+app.post('/api/local/start', (req, res) => { local.enqueuePending(); res.json({ ok: true }); });
+app.post('/api/imports/:id/local', (req, res) => {
+  const imp = getImp(req, res); if (!imp) return;
+  local.enqueue([imp.id]); res.json({ ok: true });
 });
 
 app.post('/api/worker/start', (req, res) => res.json({ ok: worker.start(), status: worker.status.message }));
@@ -188,7 +208,7 @@ app.post('/api/imports/:id/verify', async (req, res) => {
 // Hapus salinan lokal sementara (hanya untuk impor yang sudah terverifikasi). Tidak menyentuh Drive.
 app.post('/api/imports/:id/cleanup', (req, res) => {
   const imp = getImp(req, res); if (!imp) return;
-  if (imp.status !== 'terverifikasi') return res.status(400).json({ error: 'Hanya bisa setelah terverifikasi.' });
+  if (imp.status !== 'terverifikasi' && !(imp.local && imp.local.status === 'terverifikasi')) return res.status(400).json({ error: 'Hanya bisa setelah terverifikasi (di Drive atau di laptop).' });
   fs.rmSync(path.join(store.dirs.staging, imp.id), { recursive: true, force: true });
   res.json({ ok: true });
 });

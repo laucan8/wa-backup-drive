@@ -31,6 +31,7 @@
       <div class="card"><div class="k">Sudah di Drive</div><div class="v" id="tUp">0</div><div class="bar"><i id="tUpBar"></i></div></div>
       <div class="card good"><div class="k">Bisa dibebaskan di iPhone*</div><div class="v" id="tFree">0</div></div>
       <div class="card"><div class="k">Media belum terverifikasi</div><div class="v" id="tPend">0</div></div>
+      <div class="card"><div class="k">Tersimpan di laptop (terverifikasi)</div><div class="v" id="tLocal">0</div></div>
     </div>
     <p class="note">*Estimasi = ukuran media (foto, video, audio, dokumen, stiker) dari chat yang sudah <b>terverifikasi</b>. Angka di iPhone bisa sedikit berbeda (cache, thumbnail, media yang tidak ikut diekspor).</p>
 
@@ -51,6 +52,16 @@
         <button id="btnStart" class="primary">Mulai / Lanjutkan</button>
         <button id="btnPause">Jeda</button>
       </div>
+    </div>
+
+    <div class="worker">
+      <div>
+        <b>Backup ke laptop:</b> <span id="lMsg">—</span>
+        <div class="small">Folder tujuan: <code id="lDir"></code> (ubah di Pengaturan)</div>
+        <div class="small" id="lCur"></div>
+        <div class="small err" id="lErr"></div>
+      </div>
+      <div class="btns"><button id="btnLocal" class="primary">Simpan semua ke laptop</button></div>
     </div>
 
     <h2>Chat yang sudah diimpor</h2>
@@ -103,11 +114,16 @@
         </ul></li>
       <li>Seret <code>.zip</code> ke tab <b>Impor file</b>.</li>
     </ol>
+    <h3>B2. Memindahkan .zip ke laptop Windows</h3>
+    <ul>
+      <li><b>iCloud Drive</b> (paling mudah): saat Export Chat pilih <i>Save to Files › iCloud Drive</i>, lalu di laptop buka icloud.com/iclouddrive atau app iCloud for Windows dan unduh file .zip-nya. Taruh di folder <code>inbox</code> aplikasi lalu klik <b>Pindai folder inbox</b>.</li>
+      <li><b>Kabel USB</b> hanya membuka foto/video Camera Roll (DCIM), bukan file di app Files atau data WhatsApp.</li>
+    </ul>
     <h3>C. Foto/video yang tidak ikut ekspor</h3>
     <p>Ekspor dengan media dilaporkan hanya memuat ±10.000 pesan terbaru; media lebih lama ditulis "omitted". Aplikasi ini akan memberi <b>peringatan kuning</b> bila itu terjadi. Untuk media lama:</p>
     <ol>
       <li>Buka chat › nama kontak › <b>Media, Links, and Docs</b> › <b>Select</b> › pilih foto/video › ikon bagikan › <b>Save</b> (masuk ke Photos/Camera Roll).</li>
-      <li>Salin dari Photos ke komputer (Mac: app Photos/Image Capture; Windows: app Photos › Import from USB device), lalu seret ke tab Impor sebagai media lepas.</li>
+      <li>Salin dari Photos ke komputer. <b>Windows:</b> colok kabel → di iPhone ketuk <i>Trust/Percayai</i> → app <b>Photos</b> (Foto) Windows › <b>Import</b> › pilih iPhone → arahkan tujuan ke folder <code>inbox</code> aplikasi → klik <b>Pindai folder inbox</b>. <b>Mac:</b> app Photos/Image Capture.</li>
     </ol>
   </section>
 
@@ -116,6 +132,7 @@
     <h2>Hapus aman di iPhone — hanya setelah TERVERIFIKASI</h2>
     <div class="banner warn">Hapus hanya chat yang di Dashboard berstatus <b>✓ Terverifikasi</b> dan <b>tanpa peringatan kuning</b>. Penghapusan di WhatsApp tidak bisa dibatalkan.</div>
     <div id="safeList"></div>
+    <div id="localOnlyList"></div>
     <h3>Langkah</h3>
     <ol>
       <li>(Disarankan) Buka Google Drive di HP/laptop, cek folder <b>Backup WhatsApp/[nama chat]</b> — buka 2–3 foto/video acak untuk memastikan bisa diputar.</li>
@@ -140,7 +157,11 @@
     <p id="authStatus"></p>
     <p><a class="btn primary" href="/auth/login" id="btnLogin">Login dengan Google</a> <button id="btnLogout">Logout</button></p>
     <p class="small">Izin yang diminta hanya <code>drive.file</code>: aplikasi hanya bisa melihat/mengubah file yang ia buat sendiri, bukan seluruh Drive Anda.</p>
-    <h2>3. Lain-lain</h2>
+    <h2>3. Backup ke laptop</h2>
+    <p class="small">Folder tujuan backup lokal (path lengkap). Kosongkan untuk default <code id="lDefault"></code>.</p>
+    <form id="localForm" class="row"><input id="localDir" placeholder="mis. D:\Backup WhatsApp"><button class="primary">Simpan</button></form>
+    <label><input type="checkbox" id="autoLocal"> Otomatis salin ke laptop setelah impor</label>
+    <h2>4. Lain-lain</h2>
     <label><input type="checkbox" id="autoStart"> Mulai upload otomatis setelah impor &amp; saat aplikasi dibuka</label>
   </section>
 </main>

@@ -37,6 +37,16 @@ function render() {
   $('#tUpBar').style.width = t.total ? (t.uploaded / t.total * 100).toFixed(1) + '%' : 0;
   $('#tFree').textContent = fmt(t.freeable);
   $('#tPend').textContent = fmt(t.pendingMedia);
+  $('#tLocal').textContent = fmt(t.localBytes);
+  const L = s.local;
+  $('#lMsg').textContent = L.running ? L.message : (L.message || '—');
+  $('#lDir').textContent = L.dir;
+  $('#lDefault').textContent = L.defaultDir;
+  $('#lCur').textContent = L.current ? 'Sedang: ' + L.current : '';
+  $('#lErr').textContent = L.lastError ? 'Error terakhir: ' + L.lastError : '';
+  $('#btnLocal').disabled = L.running;
+  if (document.activeElement !== $('#localDir')) $('#localDir').value = s.settings.localDir || '';
+  $('#autoLocal').checked = !!s.settings.autoLocal;
 
   // akun
   const a = s.account;
@@ -69,7 +79,7 @@ function render() {
 
   // target
   $('#targets tbody').innerHTML = s.targets.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.size || '—')}</td>
-    <td>${x.state === 'terverifikasi' ? '<span class="pill ok">✓ Sudah</span>' : x.state === 'proses' ? '<span class="pill run">Sedang diproses</span>' : '<span class="pill warn">Belum</span>'}</td>
+    <td>${x.state === 'terverifikasi' ? '<span class="pill ok">✓ Sudah</span>' : x.state === 'laptop' ? '<span class="pill ok">✓ Di laptop (belum Drive)</span>' : x.state === 'proses' ? '<span class="pill run">Sedang diproses</span>' : '<span class="pill warn">Belum</span>'}</td>
     <td><button data-deltarget="${esc(x.name)}">Hapus</button></td></tr>`).join('') || '<tr><td colspan="4" class="note">Belum ada daftar.</td></tr>';
   $('#targetsTotal').textContent = s.targets.length ? `Ukuran chat yang belum diekspor (perkiraan dari input Anda): ${fmt(t.targetsNotStarted)}` : '';
 
@@ -79,6 +89,11 @@ function render() {
   $('#safeList').innerHTML =
     (safe.length ? `<h3>Aman dihapus mediannya</h3><table><tr><th>Chat</th><th>Media di Drive</th><th>Periode</th></tr>${safe.map(c => `<tr><td>${esc(c.name)}</td><td>${fmt(c.freeable)}</td><td>${period(c)}</td></tr>`).join('')}</table>` : '<p class="note">Belum ada chat yang terverifikasi tanpa peringatan.</p>') +
     (risky.length ? `<h3>Terverifikasi, tetapi ada media yang tidak ikut diekspor — hapus hanya media pada periode di atas</h3><table><tr><th>Chat</th><th>Periode yang ter-backup</th><th>Catatan</th></tr>${risky.map(c => `<tr><td>${esc(c.name)}</td><td>${period(c)}</td><td class="small">Media lebih lama/yang "omitted" masih hanya ada di iPhone.</td></tr>`).join('')}</table>` : '');
+
+  const lonly = s.chats.filter(c => !c.verified && c.localVerified && c.localBytes);
+  $('#localOnlyList').innerHTML = lonly.length ? `<h3>Hanya tersimpan di laptop (belum di Drive)</h3>
+    <div class="banner warn">Backup ini baru <b>satu salinan</b> di laptop. Kalau laptop rusak/hilang, data ikut hilang. Sebaiknya hapus dari iPhone setelah ada salinan kedua (Google Drive atau disk eksternal). Bila tetap ingin menghapus sekarang, mulailah dari video terbesar dan pastikan file di folder laptop bisa dibuka.</div>
+    <table><tr><th>Chat</th><th>Media di laptop</th><th>Periode</th><th>Peringatan</th></tr>${lonly.map(c => `<tr><td>${esc(c.name)}</td><td>${fmt(c.localFreeable)}</td><td>${period(c)}</td><td class="small">${c.warnings ? '⚠ ada media tidak ikut ekspor' : '—'}</td></tr>`).join('')}</table>` : '';
 
   const cs = $('#credStatus');
   cs.innerHTML = s.hasCredentials ? '<span class="pill ok">✓ Kredensial tersimpan</span>' : '<span class="pill warn">Belum ada kredensial</span>';
@@ -114,6 +129,7 @@ function impHtml(i) {
     <b>${esc(i.sourceName)}</b> · ${i.count} file · ${fmt(i.total)} · terunggah ${pct}%
     ${st.messages ? `<div class="small">${st.messages} pesan · ${st.firstDate} s/d ${st.lastDate} · ${i.months.length} bulan</div>` : ''}
     ${v ? `<div class="small">Verifikasi ${new Date(v.at).toLocaleString('id-ID')}: lokal ${v.localCount} file / ${fmt(v.localBytes)} — Drive ${v.driveCount} file / ${fmt(v.driveBytes)} ${v.ok ? '✓ cocok (jumlah, ukuran &amp; MD5)' : '✗ tidak cocok' + (v.mismatches.length ? ': ' + esc(v.mismatches.slice(0, 5).join(', ')) : '')}</div>` : ''}
+    ${i.local ? `<div class="small">💻 Laptop: ${i.local.status === 'terverifikasi' ? `<b style="color:var(--good)">✓ tersalin &amp; MD5 cocok</b> (${fmt(i.local.bytes)})` : i.local.status === 'menyalin' ? `menyalin ${i.local.done}/${i.local.total}…` : `<span class="err">gagal${i.local.error ? ': ' + esc(i.local.error) : ''}${(i.local.mismatches || []).length ? ': ' + esc(i.local.mismatches.slice(0, 5).join(', ')) : ''}</span>`}</div>` : ''}
     ${i.error ? `<div class="err small">${esc(i.error)}</div>` : ''}
     ${i.warnings.map(w => `<div class="warnbox small">⚠ ${esc(w)}</div>`).join('')}
     ${i.failed.length ? `<div class="err small">Gagal: ${i.failed.map(f => esc(f.name) + ' — ' + esc(f.error)).join('<br>')}</div>` : ''}
@@ -121,7 +137,8 @@ function impHtml(i) {
       ${['siap'].includes(i.status) && i.uploaded === 0 ? `<button data-rename="${i.id}">Ganti nama folder</button>` : ''}
       ${['perlu-tindakan'].includes(i.status) ? `<button data-retry="${i.id}">Coba lagi yang gagal</button>` : ''}
       ${['terverifikasi', 'perlu-tindakan'].includes(i.status) ? `<button data-verify="${i.id}">Verifikasi ulang</button>` : ''}
-      ${i.status === 'terverifikasi' && i.staged ? `<button data-cleanup="${i.id}">Bersihkan file lokal</button>` : ''}
+      ${['siap', 'mengunggah', 'terverifikasi', 'perlu-tindakan'].includes(i.status) && !(i.local && ['terverifikasi', 'menyalin'].includes(i.local.status)) ? `<button data-local="${i.id}">Simpan ke laptop</button>` : ''}
+      ${(i.status === 'terverifikasi' || (i.local && i.local.status === 'terverifikasi')) && i.staged ? `<button data-cleanup="${i.id}">Bersihkan file sementara</button>` : ''}
       <button class="danger" data-del="${i.id}">Hapus dari daftar</button>
     </div></div>`;
 }
@@ -130,9 +147,10 @@ function impHtml(i) {
 document.addEventListener('click', async e => {
   const d = e.target.dataset || {};
   if (d.rename) { const n = prompt('Nama folder chat di Drive:'); if (n) { await api('POST', `/api/imports/${d.rename}/rename`, { name: n }); refresh(); } }
+  if (d.local) { await api('POST', `/api/imports/${d.local}/local`); refresh(); }
   if (d.retry) { await api('POST', `/api/imports/${d.retry}/retry`); refresh(); }
   if (d.verify) { e.target.disabled = true; e.target.textContent = 'Memverifikasi…'; await api('POST', `/api/imports/${d.verify}/verify`).finally(refresh); }
-  if (d.cleanup && confirm('Hapus salinan lokal sementara di laptop? File di Google Drive tidak terpengaruh.')) { await api('POST', `/api/imports/${d.cleanup}/cleanup`); refresh(); }
+  if (d.cleanup && confirm('Hapus file sementara (folder data/staging)? Backup di Google Drive dan di folder backup laptop TIDAK terpengaruh.')) { await api('POST', `/api/imports/${d.cleanup}/cleanup`); refresh(); }
   if (d.del && confirm('Hapus entri ini dari daftar beserta file lokal sementaranya? File yang sudah di Google Drive TIDAK dihapus.')) { await api('DELETE', `/api/imports/${d.del}`); refresh(); }
   if (d.deltarget) { await api('DELETE', `/api/targets/${encodeURIComponent(d.deltarget)}`); refresh(); }
 });
@@ -140,6 +158,9 @@ $('#btnStart').onclick = async () => { const r = await api('POST', '/api/worker/
 $('#btnPause').onclick = async () => { await api('POST', '/api/worker/pause'); refresh(); };
 $('#mode').onchange = async e => { await api('POST', '/api/settings', { mode: e.target.value }); refresh(); };
 $('#autoStart').onchange = async e => { await api('POST', '/api/settings', { autoStart: e.target.checked }); };
+$('#btnLocal').onclick = async () => { await api('POST', '/api/local/start'); refresh(); };
+$('#autoLocal').onchange = async e => { await api('POST', '/api/settings', { autoLocal: e.target.checked }); };
+$('#localForm').onsubmit = async e => { e.preventDefault(); await api('POST', '/api/settings', { localDir: $('#localDir').value }); alert('Folder tujuan disimpan.'); refresh(); };
 $('#btnLogout').onclick = async () => { await api('POST', '/auth/logout'); refresh(); };
 $('#targetForm').onsubmit = async e => {
   e.preventDefault();

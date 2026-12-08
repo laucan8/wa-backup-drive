@@ -36,7 +36,9 @@ iPhone ──(Export Chat .zip / Save to Camera Roll)──▶ laptop ──▶ 
 - **Mode "media dulu"**: foto/video terbesar diunggah duluan supaya ruang cepat lega.
 - **Deteksi media yang tidak ikut ekspor** ("image omitted", lampiran yang disebut di chat tapi tidak ada di zip). Chat seperti ini diberi peringatan kuning dan **tidak dimasukkan ke daftar "aman dihapus"**.
 - **Panduan hapus aman** di iPhone (WhatsApp › Settings › Storage and Data › Manage Storage), hanya untuk chat yang terverifikasi.
-- Tombol **Bersihkan file lokal** untuk menghapus salinan sementara di laptop setelah terverifikasi. File di Drive tidak tersentuh.
+- **Backup ke laptop** (tanpa Google): salin ke `Documents\Backup WhatsApp\[nama chat]\[tahun-bulan]\…` (folder bisa diubah), lalu diverifikasi ukuran & MD5 per file. Nanti bisa diunggah ke Drive langsung dari salinan laptop itu.
+- **Folder inbox** menerima `.zip` maupun foto/video lepas (mis. hasil *Import* Camera Roll lewat kabel di app Photos Windows).
+- Tombol **Bersihkan file sementara** untuk menghapus salinan sementara di laptop setelah terverifikasi. File di Drive tidak tersentuh.
 
 ## Batasan yang perlu diketahui (baca dulu)
 
@@ -121,6 +123,9 @@ Tab **Impor file** → seret satu atau beberapa `.zip` ke kotak. Untuk zip yang 
 **5. Unggah**
 Dashboard → pilih **Mode**: *Normal* atau *Media dulu* (disarankan bila iPhone sudah sangat penuh) → **Mulai / Lanjutkan**. Upload boleh dijeda, laptop boleh di-sleep, dan internet boleh putus. Aplikasi melanjutkan sendiri saat dibuka lagi.
 
+**5b. (Opsional / tanpa Google) Simpan ke laptop**
+Dashboard → **Simpan semua ke laptop**, atau tombol **Simpan ke laptop** per chat. Folder tujuan bawaan `Documents\Backup WhatsApp` (ubah di *Pengaturan › Backup ke laptop*, mis. ke disk eksternal `D:\Backup WhatsApp`). Setiap file disalin lalu MD5-nya dicek ulang. Ingat: ini baru **satu salinan** — idealnya tambahkan Drive atau disk eksternal sebelum menghapus dari iPhone.
+
 **6. Tunggu status ✓ Terverifikasi**
 Setelah semua file sebuah chat terunggah, aplikasi otomatis mencocokkan **jumlah file, total ukuran, dan MD5** dengan Drive. Kartu *Bisa dibebaskan di iPhone* bertambah.
 
@@ -160,7 +165,8 @@ Salin `.env.example` menjadi `.env` lalu ubah sesuai kebutuhan:
 | `PORT` | Port aplikasi | `3000` |
 | `UPLOAD_LANES` | Jumlah file yang diunggah paralel | `3` |
 | `DATA_DIR` | Lokasi data kerja (bisa di disk eksternal) | `./data` |
-| `INBOX_DIR` | Folder pindai .zip besar | `./inbox` |
+| `INBOX_DIR` | Folder pindai .zip besar & foto/video lepas | `./inbox` |
+| `LOCAL_BACKUP_DIR` | Folder backup ke laptop (bisa juga diatur di UI) | `Documents\Backup WhatsApp` |
 
 ## Pemecahan masalah
 

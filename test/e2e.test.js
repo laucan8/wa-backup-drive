@@ -13,6 +13,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wabd-'));
 process.env.DATA_DIR = path.join(tmp, 'data');
 process.env.INBOX_DIR = path.join(tmp, 'inbox');
 process.env.UPLOAD_CHUNK_BYTES = String(256 * 1024);
+process.env.LOCAL_BACKUP_DIR = path.join(tmp, 'Backup WhatsApp');
 
 // ---------- Drive tiruan ----------
 const files = {};   // id -> {id,name,parents,mimeType,data}
@@ -139,6 +140,23 @@ test('impor -> upload (dengan putus koneksi) -> verifikasi -> dedupe', async () 
   const after = Object.values(files).filter(f => f.data).length;
   assert.ok(store.state.imports[imp2.id].files.find(f => f.name.endsWith('.mp4')).duplicate, 'video harus terdeteksi duplikat');
   assert.ok(after - before <= 1, 'media & transkrip identik tidak diunggah ulang');
+
+  // Backup ke laptop: struktur folder + MD5, lalu staging dibersihkan dan sumber jatuh ke salinan laptop.
+  const local = require('../lib/local');
+  local.enqueue([imp.id]);
+  await waitFor(() => store.state.imports[imp.id].local && ['terverifikasi', 'gagal'].includes(store.state.imports[imp.id].local.status));
+  const L = store.state.imports[imp.id].local;
+  assert.equal(L.status, 'terverifikasi', JSON.stringify(L));
+  const vidLocal = path.join(process.env.LOCAL_BACKUP_DIR, 'Budi', '2024-02', '00000013-VIDEO-2024-02-14-08-01-00.mp4');
+  assert.equal(md5(fs.readFileSync(vidLocal)), md5(bigVideo));
+  assert.ok(fs.existsSync(path.join(process.env.LOCAL_BACKUP_DIR, 'Budi', '2024-01', 'percakapan-2024-01.txt')));
+  fs.rmSync(path.join(store.dirs.staging, imp.id), { recursive: true, force: true });
+  const vf = store.state.imports[imp.id].files.find(f => f.name.endsWith('.mp4'));
+  assert.equal(local.sourcePath(store.state.imports[imp.id], vf), vidLocal);
+  // Menyalin ulang tidak menggandakan file.
+  local.enqueue([imp.id]);
+  await waitFor(() => !local.status.running && store.state.imports[imp.id].local.status !== 'menyalin');
+  assert.equal(fs.readdirSync(path.dirname(vidLocal)).length, 2); // video + transkrip bulan itu
 
   worker.pause();
   store.saveNow();
