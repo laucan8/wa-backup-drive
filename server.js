@@ -135,7 +135,12 @@ app.post('/api/upload', upload.array('files'), async (req, res) => {
 });
 
 app.post('/api/inbox/scan', async (req, res) => {
-  try { res.json({ ok: true, imported: (await importer.scanInbox()).length }); }
+  try {
+    const ids = await importer.scanInbox();
+    res.json({ ok: true, imported: ids.length });
+    if (store.state.settings.autoLocal) local.enqueuePending();
+    if (store.state.settings.autoStart !== false && drive.isAuthed()) worker.start();
+  }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 
